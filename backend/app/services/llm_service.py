@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import json
+import base64
 import logging
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -22,7 +22,73 @@ class LLMProvider(Protocol):
     def generate(self, payload: dict[str, Any]) -> str: ...
 
 
-class MockLLMProvider:
+class VisionLLMProvider:
+    """Sends the raw image directly to a vision-capable model (e.g. Gemini)."""
+
+    SYSTEM_PROMPT = (
+        "You are a helpful visual assistant. "
+        "Look at the image and respond in plain spoken language — no markdown, no bullet points, no tables. "
+        "If the image contains a math problem, solve it step by step in plain words. "
+        "If it contains a question, answer it directly and completely. "
+        "If it contains a paragraph or text, read and respond to it. "
+        "Be concise and speech-friendly."
+    )
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+
+    def generate(self, payload: dict[str, Any]) -> str:
+        if not self.settings.llm_base_url:
+            raise RuntimeError("LLM base URL is not configured.")
+
+        image_bytes: bytes = payload.get("image_bytes") or b""
+        mime_type: str = payload.get("mime_type") or "image/png"
+        user_prompt: str = (payload.get("user_prompt") or "").strip()
+
+        if not image_bytes:
+            raise RuntimeError("No image bytes provided to VisionLLMProvider.")
+
+        b64 = base64.b64encode(image_bytes).decode()
+        image_url = f"data:{mime_type};base64,{b64}"
+
+        user_content: list[dict] = [
+            {"type": "image_url", "image_url": {"url": image_url}},
+        ]
+        if user_prompt:
+            user_content.append({"type": "text", "text": user_prompt})
+        else:
+            user_content.append({"type": "text", "text": "Please read and respond to the content in this image."})
+
+        body = {
+            "model": self.settings.llm_model,
+            "temperature": self.settings.llm_temperature,
+            "messages": [
+                {"role": "system", "content": self.SYSTEM_PROMPT},
+                {"role": "user", "content": user_content},
+            ],
+        }
+
+        headers = {}
+        if self.settings.llm_api_key:
+            headers["Authorization"] = f"Bearer {self.settings.llm_api_key}"
+
+        url = self.settings.llm_base_url.rstrip("/") + "/chat/completions"
+        with httpx.Client(timeout=self.settings.llm_timeout_seconds) as client:
+            response = client.post(url, json=body, headers=headers)
+            if response.status_code == 429:
+                import time
+                time.sleep(3)
+                response = client.post(url, json=body, headers=headers)
+            response.raise_for_status()
+            data = response.json()
+
+        try:
+            return data["choices"][0]["message"]["content"].strip()
+        except Exception as exc:
+            raise RuntimeError("Unexpected LLM response format.") from exc
+
+
+class OpenAICompatibleLLMProvider:
     KNOWLEDGE_BASE = {
         "supervised learning": (
             "Supervised learning is a type of machine learning where a model learns from labeled examples. "
@@ -50,13 +116,22 @@ class MockLLMProvider:
 
     def generate(self, payload: dict[str, Any]) -> str:
         text = (payload.get("text") or "").strip()
+        user_prompt = (payload.get("user_prompt") or "").strip()
         intent = payload.get("intent") or "unknown"
         confidence = float(payload.get("confidence") or 0.0)
 
-        if not text and confidence < 0.35:
+        if not text:
             return (
                 "I could not clearly read the image. "
                 "Please retake it with better lighting, less blur, and closer framing."
+            )
+
+        # If user gave an explicit prompt, honour it directly
+        if user_prompt:
+            return (
+                f"The image contains: {text}. "
+                f"User instruction: {user_prompt}. "
+                "Connect an LLM provider in the environment for a full answer."
             )
 
         lower = text.lower()
@@ -110,19 +185,35 @@ class OpenAICompatibleLLMProvider:
         if not self.settings.llm_base_url:
             raise RuntimeError("LLM base URL is not configured.")
 
+        text = (payload.get("text") or "").strip()
+        user_prompt = (payload.get("user_prompt") or "").strip()
+        visual_description = payload.get("visual_description") or ""
+
         system_prompt = (
             "You are a helpful vision assistant. "
-            "Answer the user's request using the supplied OCR and visual context. "
-            "Be concise, speech-friendly, and do not use markdown, tables, or unnecessary introductions. "
-            "When information is unclear, say so instead of inventing content."
+            "You receive text extracted from an image via OCR, plus an optional user instruction. "
+            "Answer clearly and concisely in plain spoken language — no markdown, no bullet points, no tables. "
+            "If the extracted text is a math problem, solve it step by step in plain words. "
+            "If it is a question, answer it directly. "
+            "If it is a paragraph, summarize it. "
+            "Never say you cannot see the image — you have the OCR text."
         )
-        user_prompt = json.dumps(payload, ensure_ascii=False)
+
+        user_parts = []
+        if text:
+            user_parts.append(f"Text extracted from the image:\n{text}")
+        if visual_description:
+            user_parts.append(f"Visual context: {visual_description}")
+        if user_prompt:
+            user_parts.append(f"User instruction: {user_prompt}")
+        user_message = "\n\n".join(user_parts) or "No text could be extracted from the image."
+
         body = {
             "model": self.settings.llm_model,
             "temperature": self.settings.llm_temperature,
             "messages": [
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
+                {"role": "user", "content": user_message},
             ],
         }
 
@@ -138,7 +229,7 @@ class OpenAICompatibleLLMProvider:
 
         try:
             return data["choices"][0]["message"]["content"].strip()
-        except Exception as exc:  # pragma: no cover - defensive
+        except Exception as exc:
             raise RuntimeError("Unexpected LLM response format.") from exc
 
 
@@ -146,8 +237,10 @@ class LLMService:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         provider_name = settings.llm_provider.lower().strip()
-        if provider_name == "openai_compatible":
-            self.provider: LLMProvider = OpenAICompatibleLLMProvider(settings)
+        if provider_name == "vision":
+            self.provider: LLMProvider = VisionLLMProvider(settings)
+        elif provider_name in ("openai_compatible", "openrouter"):
+            self.provider = OpenAICompatibleLLMProvider(settings)
         else:
             self.provider = MockLLMProvider()
 
@@ -156,6 +249,5 @@ class LLMService:
             text = self.provider.generate(payload)
             return LLMResult(text=text, provider=self.settings.llm_provider)
         except Exception as exc:
-            logger.warning("LLM provider failed, falling back to mock mode: %s", exc)
-            fallback = MockLLMProvider()
-            return LLMResult(text=fallback.generate(payload), provider="mock")
+            logger.warning("LLM provider failed: %s", exc)
+            return LLMResult(text="I was unable to process the image. Please try again.", provider="error")

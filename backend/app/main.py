@@ -123,6 +123,21 @@ def demo_page() -> str:
       padding: 14px 16px;
       font: inherit;
     }
+    textarea {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      font: inherit;
+      resize: vertical;
+      min-height: 80px;
+      background: rgba(255,255,255,.8);
+      color: var(--ink);
+    }
+    textarea:focus, input[type=file]:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
     button {
       background: linear-gradient(135deg, var(--accent), #115e59);
       color: white;
@@ -258,6 +273,7 @@ def demo_page() -> str:
           <form id="capture-form">
             <div class="row">
               <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required />
+              <textarea name="prompt" placeholder="Optional: tell the AI what to do — e.g. 'Solve this step by step' or 'Summarize this paragraph'"></textarea>
               <button id="submit-button" type="submit">Analyze image</button>
             </div>
           </form>
@@ -268,20 +284,10 @@ def demo_page() -> str:
         <div class="pipeline">
           <div class="stage">
             <div class="stage-head">
-              <div class="stage-title">OCR Output</div>
+              <div class="stage-title">Vision Output</div>
               <div class="badge" id="ocr-badge">Waiting</div>
             </div>
             <div class="value" id="ocr-text">No OCR result yet.</div>
-            <div class="meta">
-              <div class="meta-item">
-                <span class="meta-label">Content Type</span>
-                <span class="meta-value" id="content-type">-</span>
-              </div>
-              <div class="meta-item">
-                <span class="meta-label">Confidence</span>
-                <span class="meta-value" id="ocr-confidence">-</span>
-              </div>
-            </div>
           </div>
 
           <div class="stage">
@@ -333,8 +339,6 @@ def demo_page() -> str:
     const audioBadge = document.getElementById("audio-badge");
     const timingBadge = document.getElementById("timing-badge");
     const ocrText = document.getElementById("ocr-text");
-    const contentType = document.getElementById("content-type");
-    const ocrConfidence = document.getElementById("ocr-confidence");
     const intentText = document.getElementById("intent-text");
     const llmAnswer = document.getElementById("llm-answer");
     const audioPath = document.getElementById("audio-path");
@@ -352,9 +356,7 @@ def demo_page() -> str:
       setBadge(llmBadge, "Waiting");
       setBadge(audioBadge, "Waiting");
       setBadge(timingBadge, "Waiting");
-      ocrText.textContent = "No OCR result yet.";
-      contentType.textContent = "-";
-      ocrConfidence.textContent = "-";
+      ocrText.textContent = "No vision result yet.";
       intentText.textContent = "No intent detected yet.";
       llmAnswer.textContent = "No AI response yet.";
       audioPath.textContent = "No audio file yet.";
@@ -379,10 +381,14 @@ def demo_page() -> str:
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const fileInput = form.querySelector('input[type="file"]');
+      const promptInput = form.querySelector('textarea[name="prompt"]');
       if (!fileInput.files.length) return;
       const formData = new FormData();
       formData.append("image", fileInput.files[0]);
       formData.append("request_id", crypto.randomUUID());
+      if (promptInput && promptInput.value.trim()) {
+        formData.append("prompt", promptInput.value.trim());
+      }
       statusEl.textContent = "Processing image...";
       submitButton.disabled = true;
       submitButton.textContent = "Analyzing...";
@@ -412,11 +418,7 @@ def demo_page() -> str:
         setBadge(llmBadge, "Complete");
         setBadge(audioBadge, "Complete");
         setBadge(timingBadge, "Complete");
-        ocrText.textContent = payload?.content?.text || "";
-        contentType.textContent = payload?.content?.type || "-";
-        ocrConfidence.textContent = payload?.content?.confidence !== undefined
-          ? `${payload.content.confidence}`
-          : "-";
+        ocrText.textContent = payload?.content?.text || "(no text extracted)";
         intentText.textContent = `${payload?.intent?.type || "-"} (confidence: ${payload?.intent?.confidence ?? "-"})`;
         llmAnswer.textContent = payload?.answer || "";
         audioPath.textContent = payload?.audio?.path || "No audio file yet.";

@@ -38,6 +38,7 @@ async def capture(
     image: UploadFile = File(...),
     request_id: str | None = Form(default=None),
     device_id: str | None = Form(default=None),
+    prompt: str | None = Form(default=None),
 ) -> CaptureSuccessResponse:
     settings = get_settings()
     pipeline_request_id = request_id or str(uuid.uuid4())
@@ -67,27 +68,50 @@ async def capture(
         processed = image_processor.process(image_bytes=image_bytes, file_name=image.filename)
         timings["image_processing_ms"] = _elapsed_ms(image_started)
 
-        vision_started = time.perf_counter()
-        vision = vision_service.analyze(processed)
-        timings["vision_ms"] = _elapsed_ms(vision_started)
+        use_vision_llm = settings.llm_provider.lower().strip() == "vision"
 
-        intent_started = time.perf_counter()
-        intent = intent_service.classify(
-            text=vision.text,
-            content_type=vision.content_type,
-            visual_description=vision.visual_description,
-        )
-        timings["intent_ms"] = _elapsed_ms(intent_started)
+        if use_vision_llm:
+            vision_text = ""
+            vision_content_type = "image"
+            vision_description = None
+            vision_confidence = 1.0
+            intent_type = "answer_question"
+            intent_confidence = 1.0
+        else:
+            vision_started = time.perf_counter()
+            vision = vision_service.analyze(processed)
+            timings["vision_ms"] = _elapsed_ms(vision_started)
+
+            intent_started = time.perf_counter()
+            intent = intent_service.classify(
+                text=vision.text,
+                content_type=vision.content_type,
+                visual_description=vision.visual_description,
+            )
+            timings["intent_ms"] = _elapsed_ms(intent_started)
+
+            vision_text = vision.text
+            vision_content_type = vision.content_type
+            vision_description = vision.visual_description
+            vision_confidence = vision.confidence
+            intent_type = intent.intent
+            intent_confidence = intent.confidence
 
         llm_started = time.perf_counter()
-        llm_input = {
-            "content_type": vision.content_type,
-            "text": vision.text,
-            "visual_description": vision.visual_description,
-            "intent": intent.intent,
-            "confidence": vision.confidence,
-            "device_id": device_id,
+        llm_input: dict = {
+            "user_prompt": (prompt or "").strip(),
         }
+        if use_vision_llm:
+            llm_input["image_bytes"] = image_bytes
+            llm_input["mime_type"] = processed.mime_type
+        else:
+            llm_input.update({
+                "content_type": vision_content_type,
+                "text": vision_text,
+                "visual_description": vision_description,
+                "intent": intent_type,
+                "confidence": vision_confidence,
+            })
         llm_result = llm_service.generate(llm_input)
         timings["llm_ms"] = _elapsed_ms(llm_started)
 
@@ -114,14 +138,14 @@ async def capture(
             status="completed",
             device_id=device_id,
             content=ContentResponse(
-                text=vision.text,
-                type=vision.content_type,
-                confidence=vision.confidence,
-                visual_description=vision.visual_description,
+                text=vision_text,
+                type=vision_content_type,
+                confidence=vision_confidence,
+                visual_description=vision_description,
             ),
             intent=IntentResponse(
-                type=intent.intent,
-                confidence=intent.confidence,
+                type=intent_type,
+                confidence=intent_confidence,
             ),
             answer=answer_for_tts,
             audio=AudioResponse(

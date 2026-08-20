@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import logging
 import statistics
 import tempfile
 from dataclasses import dataclass
-
 from pathlib import Path
 
-from PIL import ImageStat
+from PIL import ImageEnhance, ImageFilter, ImageOps, ImageStat
+
+logger = logging.getLogger(__name__)
 
 try:
     from doctr.io import DocumentFile
@@ -58,18 +60,30 @@ class VisionService:
         )
         return self._predictor
 
+    def _preprocess(self, image):
+        """Sharpen and boost contrast so docTR can read low-quality images."""
+        image = ImageOps.autocontrast(image, cutoff=2)
+        image = ImageEnhance.Sharpness(image).enhance(2.0)
+        image = ImageEnhance.Contrast(image).enhance(1.5)
+        return image
+
     def analyze(self, processed: ProcessedImage) -> VisionResult:
         try:
             predictor = self._ensure_predictor()
-            with tempfile.NamedTemporaryFile(suffix=".png", delete=True) as tmp:
-                processed.image.save(tmp.name, format="PNG")
-                doc = DocumentFile.from_images(tmp.name)
-                result = predictor(doc)
-                export = result.export()
+            img = self._preprocess(processed.image)
+            with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
+                tmp_path = tmp.name
+                img.save(tmp_path, format="PNG")
+            doc = DocumentFile.from_images(tmp_path)
+            result = predictor(doc)
+            export = result.export()
+            logger.debug("docTR export: %s", export)
 
             text, confidences = self._extract_text(export)
+            logger.info("OCR extracted text=%r confidences=%s", text, confidences)
             confidence = self._compute_confidence(confidences, text)
         except Exception:
+            logger.exception("docTR OCR failed")
             text = ""
             confidence = 0.2
 
@@ -89,7 +103,8 @@ class VisionService:
         else:
             score = 0.0
         if text:
-            score = max(score, min(0.95, 0.35 + min(len(text), 200) / 400.0))
+            # Any non-empty OCR result gets at least 0.5 confidence
+            score = max(score, min(0.95, 0.5 + min(len(text), 200) / 400.0))
         return round(min(score, 0.99), 2)
 
     def _classify(self, text: str, confidence: float) -> str:

@@ -68,13 +68,22 @@ class ImageProcessor:
         except Exception as exc:  # pragma: no cover - defensive
             raise ImageProcessingError("Unable to process image.") from exc
 
+    _MIN_DIMENSION = 640
+
     def _resize(self, image: Image.Image) -> Image.Image:
         width, height = image.size
         longest_edge = max(width, height)
-        if longest_edge <= self.image_max_dimension:
-            return image
+        shortest_edge = min(width, height)
 
-        scale = self.image_max_dimension / float(longest_edge)
-        new_size = (max(1, int(width * scale)), max(1, int(height * scale)))
-        return image.resize(new_size, Image.Resampling.LANCZOS)
+        if longest_edge > self.image_max_dimension:
+            scale = self.image_max_dimension / float(longest_edge)
+            new_size = (max(1, int(width * scale)), max(1, int(height * scale)))
+            return image.resize(new_size, Image.Resampling.LANCZOS)
+
+        if shortest_edge < self._MIN_DIMENSION:
+            scale = self._MIN_DIMENSION / float(shortest_edge)
+            new_size = (max(1, int(width * scale)), max(1, int(height * scale)))
+            return image.resize(new_size, Image.Resampling.LANCZOS)
+
+        return image
 
