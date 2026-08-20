@@ -63,10 +63,11 @@ class Settings:
 
     tts_provider: str = os.getenv("TTS_PROVIDER", "pocket_tts")
     tts_fallback_provider: str = os.getenv("TTS_FALLBACK_PROVIDER", "espeak")
-    tts_language: str = os.getenv("TTS_LANGUAGE", "")
+    tts_model_id: str = os.getenv("TTS_MODEL_ID", "english")
+    tts_language: str = os.getenv("TTS_LANGUAGE", "english")
     tts_voice_prompt: str = os.getenv(
         "TTS_VOICE_PROMPT",
-        "hf://kyutai/tts-voices/alba-mackenna/casual.wav",
+        "alba",
     )
     tts_enable_fallback: bool = os.getenv("TTS_ENABLE_FALLBACK", "true").lower() in {
         "1",

@@ -41,9 +41,14 @@ class PocketTTSProvider:
     def _ensure_loaded(self) -> None:
         if self._model is not None:
             return
-        language = self.settings.tts_language.strip() or None
+        language = self.settings.tts_language.strip() or "english"
         self._model = TTSModel.load_model(language=language)
-        self._voice_state = self._model.get_state_for_audio_prompt(self.settings.tts_voice_prompt)
+        voice_prompt = self.settings.tts_voice_prompt.strip()
+        prompt_path = Path(voice_prompt).expanduser()
+        if voice_prompt and prompt_path.exists():
+            self._voice_state = self._model.get_state_for_audio_prompt(str(prompt_path))
+        else:
+            self._voice_state = self._model.get_state_for_audio_prompt(voice_prompt or "alba")
 
     def synthesize(self, text: str, output_path: Path) -> None:
         self._ensure_loaded()

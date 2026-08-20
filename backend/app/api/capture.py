@@ -71,19 +71,6 @@ async def capture(
         vision = vision_service.analyze(processed)
         timings["vision_ms"] = _elapsed_ms(vision_started)
 
-        if vision.confidence < settings.vision_confidence_threshold and not vision.text:
-            return JSONResponse(
-                status_code=400,
-                content={
-                    "request_id": pipeline_request_id,
-                    "status": "error",
-                    "error": {
-                        "code": "VISION_FAILED",
-                        "message": "Unable to understand the captured image. Please try again with a clearer capture.",
-                    },
-                },
-            )
-
         intent_started = time.perf_counter()
         intent = intent_service.classify(
             text=vision.text,

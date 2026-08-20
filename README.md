@@ -58,7 +58,8 @@ Key variables:
 - `LLM_MODEL`: model name
 - `DOCTR_DET_ARCH` / `DOCTR_RECO_ARCH`: OCR model architecture choices
 - `TTS_PROVIDER`: `pocket_tts` or `espeak`
-- `TTS_VOICE_PROMPT`: Pocket TTS prompt voice path or URI
+- `TTS_MODEL_ID`: Pocket TTS model family baked into the image, usually `english`
+- `TTS_VOICE_PROMPT`: Pocket TTS voice name or local prompt file path
 
 ## Run with Docker
 
@@ -135,7 +136,7 @@ That keeps vendor changes simple. If a provider changes or disappears, you can s
 
 ## TTS notes
 
-Phase 1 uses a lightweight TTS abstraction. Pocket TTS is the primary provider. If Pocket TTS cannot be loaded in a given environment, the app can fall back to `espeak` so the phase-one pipeline still runs on a CPU-only machine.
+Phase 1 uses a lightweight TTS abstraction. Pocket TTS is the primary provider. The Docker image preloads the Pocket TTS `english` model during build so runtime does not need to fetch weights from Hugging Face. If Pocket TTS cannot be loaded in a given environment, the app can fall back to `espeak` so the phase-one pipeline still runs on a CPU-only machine.
 
 ## Next step
 

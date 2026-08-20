@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
+from fastapi.responses import Response
 
 from .api.capture import router as capture_router
 from .api.health import router as health_router
@@ -26,6 +27,11 @@ app.include_router(health_router)
 app.include_router(capture_router)
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> Response:
+    return Response(status_code=204)
+
+
 @app.get("/", response_class=HTMLResponse)
 def demo_page() -> str:
     html = """
@@ -36,7 +42,7 @@ def demo_page() -> str:
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>__APP_NAME__</title>
   <style>
-    :root {{
+    :root {
       color-scheme: light;
       --bg: #f4efe6;
       --panel: #fff9f0;
@@ -45,9 +51,9 @@ def demo_page() -> str:
       --accent: #0f766e;
       --accent-2: #c2410c;
       --border: rgba(29, 35, 42, 0.14);
-    }}
-    * {{ box-sizing: border-box; }}
-    body {{
+    }
+    * { box-sizing: border-box; }
+    body {
       margin: 0;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background:
@@ -56,94 +62,185 @@ def demo_page() -> str:
         var(--bg);
       color: var(--ink);
       min-height: 100vh;
-    }}
-    .shell {{
+    }
+    .shell {
       max-width: 980px;
       margin: 0 auto;
       padding: 40px 20px 56px;
-    }}
-    .hero {{
+    }
+    .hero {
       display: grid;
       gap: 12px;
       margin-bottom: 28px;
-    }}
-    .eyebrow {{
+    }
+    .eyebrow {
       letter-spacing: .18em;
       text-transform: uppercase;
       color: var(--accent-2);
       font-size: 12px;
       font-weight: 700;
-    }}
-    h1 {{
+    }
+    h1 {
       margin: 0;
       font-size: clamp(2.5rem, 6vw, 4.8rem);
       line-height: .94;
       max-width: 12ch;
-    }}
-    .sub {{
+    }
+    .sub {
       color: var(--muted);
       max-width: 64ch;
       font-size: 1.02rem;
       line-height: 1.6;
-    }}
-    .grid {{
+    }
+    .grid {
       display: grid;
       grid-template-columns: 1.1fr .9fr;
       gap: 20px;
-    }}
-    .card {{
+    }
+    .card {
       background: rgba(255, 249, 240, .86);
       border: 1px solid var(--border);
       border-radius: 24px;
       padding: 20px;
       box-shadow: 0 16px 50px rgba(29, 35, 42, 0.08);
       backdrop-filter: blur(8px);
-    }}
-    .drop {{
+    }
+    .drop {
       border: 1.5px dashed rgba(15, 118, 110, .5);
       border-radius: 20px;
       padding: 22px;
       background: rgba(255,255,255,.62);
-    }}
-    .row {{
+    }
+    .row {
       display: grid;
       gap: 12px;
       margin-top: 14px;
-    }}
-    input[type=file], button {{
+    }
+    input[type=file], button {
       width: 100%;
       border-radius: 14px;
       border: 1px solid var(--border);
       padding: 14px 16px;
       font: inherit;
-    }}
-    button {{
+    }
+    button {
       background: linear-gradient(135deg, var(--accent), #115e59);
       color: white;
       font-weight: 700;
       cursor: pointer;
-    }}
-    button:hover {{ filter: brightness(1.03); }}
-    pre {{
+    }
+    button:hover { filter: brightness(1.03); }
+    pre {
       white-space: pre-wrap;
       word-break: break-word;
       margin: 0;
       font-size: .94rem;
       line-height: 1.55;
       color: #27313a;
-    }}
-    audio {{
+    }
+    audio {
       width: 100%;
       margin-top: 12px;
-    }}
-    .status {{
+    }
+    .status {
       color: var(--muted);
       font-size: .92rem;
-    }}
-    @media (max-width: 860px) {{
-      .grid {{ grid-template-columns: 1fr; }}
-      h1 {{ max-width: 100%; }}
-    }}
+    }
+    .pipeline {
+      display: grid;
+      gap: 14px;
+    }
+    .stage {
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.72);
+    }
+    .stage-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .stage-title {
+      font-weight: 800;
+      font-size: 0.94rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 118, 110, 0.12);
+      color: #0f5a54;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .value {
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #27313a;
+      line-height: 1.55;
+      font-size: 0.95rem;
+    }
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .meta-item {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 249, 240, 0.75);
+      border: 1px solid rgba(29, 35, 42, 0.08);
+    }
+    .meta-label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .meta-value {
+      font-weight: 700;
+      color: var(--ink);
+      font-size: 0.92rem;
+      word-break: break-word;
+    }
+    .timing-list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .timing-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(29, 35, 42, 0.08);
+      font-size: 0.92rem;
+    }
+    .timing-list li:last-child {
+      border-bottom: 0;
+    }
+    .audio-link {
+      display: inline-block;
+      margin-top: 8px;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+      h1 { max-width: 100%; }
+      .meta { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -161,24 +258,123 @@ def demo_page() -> str:
           <form id="capture-form">
             <div class="row">
               <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required />
-              <button type="submit">Analyze image</button>
+              <button id="submit-button" type="submit">Analyze image</button>
             </div>
           </form>
           <div class="status" id="status">Ready.</div>
         </div>
       </div>
       <div class="card">
-        <strong>Result</strong>
-        <pre id="result">No response yet.</pre>
-        <audio id="player" controls></audio>
+        <div class="pipeline">
+          <div class="stage">
+            <div class="stage-head">
+              <div class="stage-title">OCR Output</div>
+              <div class="badge" id="ocr-badge">Waiting</div>
+            </div>
+            <div class="value" id="ocr-text">No OCR result yet.</div>
+            <div class="meta">
+              <div class="meta-item">
+                <span class="meta-label">Content Type</span>
+                <span class="meta-value" id="content-type">-</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Confidence</span>
+                <span class="meta-value" id="ocr-confidence">-</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage">
+            <div class="stage-head">
+              <div class="stage-title">Intent Layer</div>
+              <div class="badge" id="intent-badge">Waiting</div>
+            </div>
+            <div class="value" id="intent-text">No intent detected yet.</div>
+          </div>
+
+          <div class="stage">
+            <div class="stage-head">
+              <div class="stage-title">AI Response</div>
+              <div class="badge" id="llm-badge">Waiting</div>
+            </div>
+            <div class="value" id="llm-answer">No AI response yet.</div>
+          </div>
+
+          <div class="stage">
+            <div class="stage-head">
+              <div class="stage-title">Audio Artifact</div>
+              <div class="badge" id="audio-badge">Waiting</div>
+            </div>
+            <div class="value" id="audio-path">No audio file yet.</div>
+            <a id="audio-link" class="audio-link" href="#" style="display:none;">Open audio file</a>
+            <audio id="player" controls></audio>
+          </div>
+
+          <div class="stage">
+            <div class="stage-head">
+              <div class="stage-title">Timing</div>
+              <div class="badge" id="timing-badge">Waiting</div>
+            </div>
+            <ul class="timing-list" id="timing-list">
+              <li><span>total_ms</span><strong>-</strong></li>
+            </ul>
+          </div>
+        </div>
       </div>
     </section>
   </main>
   <script>
     const form = document.getElementById("capture-form");
+    const submitButton = document.getElementById("submit-button");
     const statusEl = document.getElementById("status");
-    const resultEl = document.getElementById("result");
+    const ocrBadge = document.getElementById("ocr-badge");
+    const intentBadge = document.getElementById("intent-badge");
+    const llmBadge = document.getElementById("llm-badge");
+    const audioBadge = document.getElementById("audio-badge");
+    const timingBadge = document.getElementById("timing-badge");
+    const ocrText = document.getElementById("ocr-text");
+    const contentType = document.getElementById("content-type");
+    const ocrConfidence = document.getElementById("ocr-confidence");
+    const intentText = document.getElementById("intent-text");
+    const llmAnswer = document.getElementById("llm-answer");
+    const audioPath = document.getElementById("audio-path");
+    const audioLink = document.getElementById("audio-link");
+    const timingList = document.getElementById("timing-list");
     const player = document.getElementById("player");
+
+    function setBadge(el, text) {
+      el.textContent = text;
+    }
+
+    function setWaitingState() {
+      setBadge(ocrBadge, "Waiting");
+      setBadge(intentBadge, "Waiting");
+      setBadge(llmBadge, "Waiting");
+      setBadge(audioBadge, "Waiting");
+      setBadge(timingBadge, "Waiting");
+      ocrText.textContent = "No OCR result yet.";
+      contentType.textContent = "-";
+      ocrConfidence.textContent = "-";
+      intentText.textContent = "No intent detected yet.";
+      llmAnswer.textContent = "No AI response yet.";
+      audioPath.textContent = "No audio file yet.";
+      audioLink.style.display = "none";
+      audioLink.href = "#";
+      timingList.innerHTML = '<li><span>total_ms</span><strong>-</strong></li>';
+    }
+
+    function renderTimings(timing) {
+      const entries = Object.entries(timing || {});
+      if (!entries.length) {
+        timingList.innerHTML = '<li><span>total_ms</span><strong>-</strong></li>';
+        return;
+      }
+      timingList.innerHTML = entries
+        .map(([key, value]) => `<li><span>${key}</span><strong>${value} ms</strong></li>`)
+        .join("");
+    }
+
+    setWaitingState();
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -188,7 +384,9 @@ def demo_page() -> str:
       formData.append("image", fileInput.files[0]);
       formData.append("request_id", crypto.randomUUID());
       statusEl.textContent = "Processing image...";
-      resultEl.textContent = "Working...";
+      submitButton.disabled = true;
+      submitButton.textContent = "Analyzing...";
+      setWaitingState();
       player.removeAttribute("src");
       player.load();
 
@@ -198,17 +396,49 @@ def demo_page() -> str:
           body: formData
         });
         const payload = await response.json();
-        resultEl.textContent = JSON.stringify(payload, null, 2);
         if (!response.ok) {
           statusEl.textContent = payload?.detail?.error?.message || "Request failed.";
+          setBadge(ocrBadge, "Error");
+          setBadge(intentBadge, "Error");
+          setBadge(llmBadge, "Error");
+          setBadge(audioBadge, "Error");
+          setBadge(timingBadge, "Error");
+          ocrText.textContent = payload?.detail?.error?.message || "The pipeline failed.";
           return;
         }
         statusEl.textContent = "Completed. Playing audio.";
-        player.src = payload.audio.url;
+        setBadge(ocrBadge, "Complete");
+        setBadge(intentBadge, "Complete");
+        setBadge(llmBadge, "Complete");
+        setBadge(audioBadge, "Complete");
+        setBadge(timingBadge, "Complete");
+        ocrText.textContent = payload?.content?.text || "";
+        contentType.textContent = payload?.content?.type || "-";
+        ocrConfidence.textContent = payload?.content?.confidence !== undefined
+          ? `${payload.content.confidence}`
+          : "-";
+        intentText.textContent = `${payload?.intent?.type || "-"} (confidence: ${payload?.intent?.confidence ?? "-"})`;
+        llmAnswer.textContent = payload?.answer || "";
+        audioPath.textContent = payload?.audio?.path || "No audio file yet.";
+        if (payload?.audio?.url) {
+          audioLink.href = payload.audio.url;
+          audioLink.style.display = "inline-block";
+          audioLink.textContent = "Open audio file";
+          player.src = payload.audio.url;
+        }
+        renderTimings(payload?.timing);
         await player.play();
       } catch (error) {
         statusEl.textContent = "Request failed.";
-        resultEl.textContent = String(error);
+        setBadge(ocrBadge, "Error");
+        setBadge(intentBadge, "Error");
+        setBadge(llmBadge, "Error");
+        setBadge(audioBadge, "Error");
+        setBadge(timingBadge, "Error");
+        ocrText.textContent = String(error);
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Analyze image";
       }
     });
   </script>

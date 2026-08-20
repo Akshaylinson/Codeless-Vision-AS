@@ -51,6 +51,14 @@ class MockLLMProvider:
     def generate(self, payload: dict[str, Any]) -> str:
         text = (payload.get("text") or "").strip()
         intent = payload.get("intent") or "unknown"
+        confidence = float(payload.get("confidence") or 0.0)
+
+        if not text and confidence < 0.35:
+            return (
+                "I could not clearly read the image. "
+                "Please retake it with better lighting, less blur, and closer framing."
+            )
+
         lower = text.lower()
 
         for key, answer in self.KNOWLEDGE_BASE.items():
@@ -68,6 +76,11 @@ class MockLLMProvider:
         if intent == "describe":
             return payload.get("visual_description") or "The image appears to contain readable content."
         if intent == "answer_question":
+            if not text:
+                return (
+                    "I could not clearly read the question. "
+                    "Please capture a sharper image and try again."
+                )
             return (
                 f"I can read the question as: {text}. "
                 "Connect an LLM provider in the environment for a full answer."
@@ -146,4 +159,3 @@ class LLMService:
             logger.warning("LLM provider failed, falling back to mock mode: %s", exc)
             fallback = MockLLMProvider()
             return LLMResult(text=fallback.generate(payload), provider="mock")
-
