@@ -48,7 +48,13 @@ async def capture(
         max_upload_bytes=settings.max_upload_mb * 1024 * 1024,
         image_max_dimension=settings.image_max_dimension,
     )
-    vision_service = VisionService(settings.ocr_language)
+    vision_service = VisionService(
+        ocr_language=settings.ocr_language,
+        det_arch=settings.doctr_det_arch,
+        reco_arch=settings.doctr_reco_arch,
+        assume_straight_pages=settings.doctr_assume_straight_pages,
+        detect_orientation=settings.doctr_detect_orientation,
+    )
     intent_service = IntentService()
     llm_service = LLMService(settings)
     speech_cleaner = SpeechCleaner()

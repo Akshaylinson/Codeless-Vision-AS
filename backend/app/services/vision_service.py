@@ -1,17 +1,19 @@
 from __future__ import annotations
 
 import statistics
+import tempfile
 from dataclasses import dataclass
-from typing import Any
+
+from pathlib import Path
 
 from PIL import ImageStat
 
 try:
-    import pytesseract
-    from pytesseract import Output
+    from doctr.io import DocumentFile
+    from doctr.models import ocr_predictor
 except Exception:  # pragma: no cover - optional dependency safety
-    pytesseract = None
-    Output = None
+    DocumentFile = None
+    ocr_predictor = None
 
 from .image_processor import ProcessedImage
 
@@ -25,42 +27,47 @@ class VisionResult:
 
 
 class VisionService:
-    def __init__(self, ocr_language: str = "eng") -> None:
+    def __init__(
+        self,
+        ocr_language: str = "eng",
+        det_arch: str = "db_resnet50",
+        reco_arch: str = "crnn_vgg16_bn",
+        assume_straight_pages: bool = True,
+        detect_orientation: bool = False,
+    ) -> None:
         self.ocr_language = ocr_language
+        self.det_arch = det_arch
+        self.reco_arch = reco_arch
+        self.assume_straight_pages = assume_straight_pages
+        self.detect_orientation = detect_orientation
+        self._predictor = None
+
+    def _ensure_predictor(self):
+        if self._predictor is not None:
+            return self._predictor
+        if DocumentFile is None or ocr_predictor is None:
+            raise RuntimeError("docTR is not available.")
+        self._predictor = ocr_predictor(
+            det_arch=self.det_arch,
+            reco_arch=self.reco_arch,
+            pretrained=True,
+            assume_straight_pages=self.assume_straight_pages,
+            detect_orientation=self.detect_orientation,
+            preserve_aspect_ratio=True,
+            symmetric_pad=True,
+        )
+        return self._predictor
 
     def analyze(self, processed: ProcessedImage) -> VisionResult:
-        if pytesseract is None:
-            description = self._fallback_description(processed)
-            return VisionResult(
-                text="",
-                content_type="image",
-                visual_description=description,
-                confidence=0.2,
-            )
-
         try:
-            data = pytesseract.image_to_data(
-                processed.image,
-                lang=self.ocr_language,
-                output_type=Output.DICT,
-            )
-            words: list[str] = []
-            confidences: list[float] = []
-            for word, confidence in zip(data.get("text", []), data.get("conf", []), strict=False):
-                if word and word.strip():
-                    words.append(word.strip())
-                try:
-                    conf_value = float(confidence)
-                    if conf_value >= 0:
-                        confidences.append(conf_value)
-                except (TypeError, ValueError):
-                    continue
+            predictor = self._ensure_predictor()
+            with tempfile.NamedTemporaryFile(suffix=".png", delete=True) as tmp:
+                processed.image.save(tmp.name, format="PNG")
+                doc = DocumentFile.from_images(tmp.name)
+                result = predictor(doc)
+                export = result.export()
 
-            text = self._normalize_text(" ".join(words))
-            if not text:
-                text = self._normalize_text(
-                    pytesseract.image_to_string(processed.image, lang=self.ocr_language)
-                )
+            text, confidences = self._extract_text(export)
             confidence = self._compute_confidence(confidences, text)
         except Exception:
             text = ""
@@ -143,3 +150,25 @@ class VisionService:
 
     def _normalize_text(self, text: str) -> str:
         return " ".join(text.split()).strip()
+
+    def _extract_text(self, exported: dict) -> tuple[str, list[float]]:
+        words: list[str] = []
+        confidences: list[float] = []
+
+        for page in exported.get("pages", []):
+            for block in page.get("blocks", []):
+                for line in block.get("lines", []):
+                    line_words: list[str] = []
+                    for word in line.get("words", []):
+                        value = (word.get("value") or "").strip()
+                        if not value:
+                            continue
+                        line_words.append(value)
+                        try:
+                            confidences.append(float(word.get("confidence", 0.0)))
+                        except (TypeError, ValueError):
+                            continue
+                    if line_words:
+                        words.append(" ".join(line_words))
+
+        return self._normalize_text(" ".join(words)), confidences

@@ -39,6 +39,20 @@ class Settings:
     vision_api_key: str = os.getenv("VISION_API_KEY", "")
     vision_model: str = os.getenv("VISION_MODEL", "")
     ocr_language: str = os.getenv("OCR_LANGUAGE", "eng")
+    doctr_det_arch: str = os.getenv("DOCTR_DET_ARCH", "db_resnet50")
+    doctr_reco_arch: str = os.getenv("DOCTR_RECO_ARCH", "crnn_vgg16_bn")
+    doctr_assume_straight_pages: bool = os.getenv("DOCTR_ASSUME_STRAIGHT_PAGES", "true").lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+    doctr_detect_orientation: bool = os.getenv("DOCTR_DETECT_ORIENTATION", "false").lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
 
     llm_provider: str = os.getenv("LLM_PROVIDER", "mock")
     llm_base_url: str = os.getenv("LLM_BASE_URL", "")

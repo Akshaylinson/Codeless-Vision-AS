@@ -5,7 +5,7 @@ Phase 1 of the Personal Visual AI Companion: a Dockerized, modular Python backen
 ## What is included
 
 - FastAPI backend with `POST /api/v1/capture`
-- OCR-based vision layer with local preprocessing
+- docTR-based OCR vision layer with local preprocessing
 - Intent classification layer
 - Pluggable LLM client for OpenAI-compatible endpoints
 - Lightweight TTS layer with Pocket TTS as the primary provider and eSpeak fallback
@@ -51,11 +51,12 @@ visual-ai-companion/
 
 Key variables:
 
-- `VISION_PROVIDER`: `local_ocr` for built-in OCR, or a future provider name
+- `VISION_PROVIDER`: `local_doctr` for built-in OCR, or a future provider name
 - `LLM_PROVIDER`: `mock` for local demo mode, or `openai_compatible`
 - `LLM_BASE_URL`: OpenAI-compatible chat-completions base URL
 - `LLM_API_KEY`: API key for the selected provider
 - `LLM_MODEL`: model name
+- `DOCTR_DET_ARCH` / `DOCTR_RECO_ARCH`: OCR model architecture choices
 - `TTS_PROVIDER`: `pocket_tts` or `espeak`
 - `TTS_VOICE_PROMPT`: Pocket TTS prompt voice path or URI
 
@@ -139,4 +140,3 @@ Phase 1 uses a lightweight TTS abstraction. Pocket TTS is the primary provider. 
 ## Next step
 
 Once Phase 1 is stable, the same backend can stay in place while a dedicated capture/output gateway is added in Phase 2.
-
