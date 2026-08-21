@@ -60,6 +60,7 @@ class Settings:
     llm_model: str = os.getenv("LLM_MODEL", "gpt-4o-mini")
     llm_temperature: float = _env_float("LLM_TEMPERATURE", 0.2)
     llm_timeout_seconds: int = _env_int("LLM_TIMEOUT_SECONDS", 30)
+    gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
 
     tts_provider: str = os.getenv("TTS_PROVIDER", "pocket_tts")
     tts_fallback_provider: str = os.getenv("TTS_FALLBACK_PROVIDER", "espeak")
