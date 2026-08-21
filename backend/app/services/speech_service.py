@@ -159,8 +159,14 @@ class TextNormalizer:
         result = re.sub(r"\[(.*?)\]\(.*?\)", r"\1", result)
         result = re.sub(r"[*_~]", "", result)
 
-        # 8. Handle negative numbers: -8 → negative 8 (only when clearly a value)
-        result = re.sub(r"(?<![a-zA-Z0-9])-(\d)", r"negative \1", result)
+        # 8. Equals sign
+        result = re.sub(r"\s*=\s*", " equals ", result)
+
+        # 9. Double negative: --4 or --M → negative negative 4 / negative negative M
+        result = re.sub(r"(?<![a-zA-Z0-9])--([a-zA-Z0-9])", r"negative negative \1", result)
+
+        # 10. Single negative before digit or variable: -4 → negative 4, -M → negative M
+        result = re.sub(r"(?<![a-zA-Z0-9])-([a-zA-Z0-9])", r"negative \1", result)
 
         # 9. Collapse whitespace
         result = re.sub(r"\s+", " ", result)
