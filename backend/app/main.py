@@ -8,6 +8,7 @@ from fastapi.responses import Response
 from .api.capture import router as capture_router
 from .api.health import router as health_router
 from .api.kb import router as kb_router
+from .api.settings import router as settings_router
 from .core.config import get_settings
 from .core.logging_config import configure_logging
 
@@ -27,6 +28,7 @@ app.add_middleware(
 app.include_router(health_router)
 app.include_router(capture_router)
 app.include_router(kb_router)
+app.include_router(settings_router)
 
 
 @app.get("/favicon.ico", include_in_schema=False)
@@ -258,7 +260,22 @@ def demo_page() -> str:
       h1 { max-width: 100%; }
       .meta { grid-template-columns: 1fr; }
     }
-    /* KB section */
+    /* Speed control */
+    .speed-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+      margin-bottom: 4px;
+    }
+    .speed-label { font-size: .82rem; color: var(--muted); white-space: nowrap; }
+    .speed-value { font-size: .88rem; font-weight: 700; color: var(--ink); min-width: 36px; }
+    input[type=range] {
+      flex: 1;
+      accent-color: var(--accent);
+      height: 4px;
+      cursor: pointer;
+    }
     .kb-section { margin-top: 32px; }
     .kb-section h2 { font-size: 1.1rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); margin: 0 0 18px; }
     .kb-form { display: grid; gap: 12px; margin-bottom: 22px; }
@@ -431,6 +448,11 @@ def demo_page() -> str:
             </div>
             <div class="value" id="audio-path">No audio file yet.</div>
             <a id="audio-link" class="audio-link" href="#" style="display:none;">Open audio file</a>
+            <div class="speed-row">
+              <span class="speed-label">Playback speed</span>
+              <input type="range" id="speed-slider" min="0.25" max="2.5" step="0.05" value="1.0" />
+              <span class="speed-value" id="speed-display">1.0x</span>
+            </div>
             <audio id="player" controls></audio>
           </div>
 
@@ -580,7 +602,42 @@ def demo_page() -> str:
         submitButton.textContent = "Analyze image";
       }
     });
-    // ── Knowledge Base ────────────────────────────────────────────────────
+    // -- Playback speed --
+    const speedSlider = document.getElementById("speed-slider");
+    const speedDisplay = document.getElementById("speed-display");
+
+    function applySpeed(val) {
+      const v = parseFloat(val);
+      player.playbackRate = v;
+      speedDisplay.textContent = v.toFixed(2).replace(/\.?0+$/, "") + "x";
+      localStorage.setItem("playback_speed", v);
+      fetch("/api/v1/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ playback_speed: v })
+      }).catch(() => {});
+    }
+
+    (async () => {
+      try {
+        const s = await fetch("/api/v1/settings").then(r => r.json());
+        const speed = s.playback_speed || parseFloat(localStorage.getItem("playback_speed")) || 1.0;
+        speedSlider.value = speed;
+        applySpeed(speed);
+      } catch {
+        const saved = parseFloat(localStorage.getItem("playback_speed")) || 1.0;
+        speedSlider.value = saved;
+        applySpeed(saved);
+      }
+    })();
+
+    speedSlider.addEventListener("input", () => applySpeed(speedSlider.value));
+
+    player.addEventListener("loadedmetadata", () => {
+      player.playbackRate = parseFloat(speedSlider.value);
+    });
+
+    // -- Knowledge Base --
     // Force plain-text paste on all contenteditable KB fields
     document.querySelectorAll(".doc-field").forEach(el => {
       el.addEventListener("paste", e => {

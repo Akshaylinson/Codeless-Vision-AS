@@ -81,6 +81,8 @@ class Settings:
         "on",
     }
 
+    audio_playback_speed: float = _env_float("AUDIO_PLAYBACK_SPEED", 1.0)
+
     kb_file_path: Path = Path(os.getenv("KB_FILE_PATH", "/app/kb/knowledge_base.json"))
 
     def ensure_directories(self) -> None:
