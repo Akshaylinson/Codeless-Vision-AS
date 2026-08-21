@@ -171,7 +171,10 @@ class TextNormalizer:
         # 12. Single negative before digit or variable: -4 → negative 4, -M → negative M
         result = re.sub(r"(?<![a-zA-Z0-9])-([a-zA-Z0-9])", r"negative \1", result)
 
-        # 13. Collapse whitespace
+        # 13. Strip residual non-ASCII non-math characters (fallback for non-English LLM output)
+        result = re.sub(r"[^\x00-\x7F]+", " ", result)
+
+        # 14. Collapse whitespace
         result = re.sub(r"\s+", " ", result)
 
         return result.strip()

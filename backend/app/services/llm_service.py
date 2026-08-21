@@ -25,6 +25,8 @@ _NOT_FOUND_COOLDOWN = 3600
 
 SYSTEM_PROMPT = (
     "You are a helpful academic assistant. "
+    "Always respond in English, regardless of the language used in the image or the question. "
+    "If the image or content is in a non-English language, translate it and respond in English. "
     "Solve problems step by step. "
     "For math problems, show each step clearly with proper notation. "
     "Answer questions directly and completely. "
