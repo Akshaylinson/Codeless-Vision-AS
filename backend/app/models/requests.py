@@ -32,7 +32,7 @@ class TimingResponse(BaseModel):
     vision_ms: int | None = None
     intent_ms: int | None = None
     llm_ms: int | None = None
-    speech_ms: int | None = None
+    normalization_ms: int | None = None
     tts_ms: int | None = None
     audio_delivery_ms: int | None = None
 

@@ -21,7 +21,7 @@ from ..services.audio_service import AudioService
 from ..services.image_processor import ImageProcessingError, ImageProcessor
 from ..services.intent_service import IntentService
 from ..services.llm_service import LLMService
-from ..services.speech_service import SpeechCleaner
+from ..services.speech_service import TextNormalizer
 from ..services.tts_service import TTSService
 from ..services.vision_service import VisionService
 
@@ -68,7 +68,7 @@ async def capture(
     )
     intent_service = IntentService()
     llm_service = _get_llm_service()
-    speech_cleaner = SpeechCleaner()
+    normalizer = TextNormalizer()
     tts_service = TTSService(settings)
     audio_service = AudioService(settings.audio_output_dir)
 
@@ -126,10 +126,10 @@ async def capture(
         timings["llm_ms"] = _elapsed_ms(llm_started)
 
         speech_started = time.perf_counter()
-        answer_for_tts = speech_cleaner.clean(llm_result.text)
+        answer_for_tts = normalizer.normalize(llm_result.text)
         if not answer_for_tts:
             answer_for_tts = "I could not generate a spoken response."
-        timings["speech_ms"] = _elapsed_ms(speech_started)
+        timings["normalization_ms"] = _elapsed_ms(speech_started)
 
         tts_started = time.perf_counter()
         audio_file_path = settings.audio_output_dir / f"{pipeline_request_id}.wav"
