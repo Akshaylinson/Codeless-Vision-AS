@@ -260,19 +260,120 @@ def demo_page() -> str:
     }
     /* KB section */
     .kb-section { margin-top: 32px; }
-    .kb-section h2 { font-size: 1.1rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); margin: 0 0 14px; }
-    .kb-form { display: grid; gap: 10px; margin-bottom: 18px; }
-    .kb-form input, .kb-form textarea { width: 100%; border-radius: 14px; border: 1px solid var(--border); padding: 12px 14px; font: inherit; background: rgba(255,255,255,.8); color: var(--ink); }
-    .kb-form textarea { min-height: 80px; resize: vertical; }
-    .kb-form button { width: auto; padding: 12px 24px; border-radius: 14px; background: linear-gradient(135deg, var(--accent), #115e59); color: white; font-weight: 700; cursor: pointer; border: none; font: inherit; }
-    .kb-list { display: grid; gap: 10px; }
-    .kb-entry { border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; background: rgba(255,255,255,.72); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-    .kb-entry-body { flex: 1; min-width: 0; }
-    .kb-entry-title { font-weight: 700; font-size: .95rem; margin-bottom: 4px; word-break: break-word; }
-    .kb-entry-content { font-size: .88rem; color: var(--muted); white-space: pre-wrap; word-break: break-word; }
-    .kb-delete { background: none; border: 1px solid rgba(194,65,12,.4); color: var(--accent-2); border-radius: 10px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: .82rem; font-weight: 700; white-space: nowrap; }
-    .kb-delete:hover { background: rgba(194,65,12,.08); }
-    .kb-empty { color: var(--muted); font-size: .92rem; }
+    .kb-section h2 { font-size: 1.1rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); margin: 0 0 18px; }
+    .kb-form { display: grid; gap: 12px; margin-bottom: 22px; }
+    .kb-form-label { font-size: .78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
+    /* Google-Docs-style editable areas */
+    .doc-field {
+      width: 100%;
+      min-height: 48px;
+      background: #fff;
+      border: 1px solid #c7c7c7;
+      border-radius: 4px;
+      padding: 10px 14px;
+      font-family: "Google Sans", "Segoe UI", Arial, sans-serif;
+      font-size: .97rem;
+      line-height: 1.6;
+      color: #202124;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: break-word;
+      outline: none;
+      box-shadow: 0 1px 2px rgba(0,0,0,.08);
+      transition: border-color .15s, box-shadow .15s;
+      cursor: text;
+    }
+    .doc-field:focus {
+      border-color: #1a73e8;
+      box-shadow: 0 0 0 2px rgba(26,115,232,.18);
+    }
+    .doc-field.doc-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      min-height: 44px;
+    }
+    .doc-field.doc-content {
+      min-height: 140px;
+      font-family: "Roboto Mono", "Courier New", monospace;
+      font-size: .93rem;
+      line-height: 1.7;
+      tab-size: 4;
+    }
+    .doc-field[data-placeholder]:empty::before {
+      content: attr(data-placeholder);
+      color: #9aa0a6;
+      pointer-events: none;
+    }
+    .kb-add-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 22px;
+      border-radius: 4px;
+      background: #1a73e8;
+      color: #fff;
+      font-family: "Google Sans", "Segoe UI", Arial, sans-serif;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 1px 3px rgba(0,0,0,.18);
+      transition: background .15s, box-shadow .15s;
+    }
+    .kb-add-btn:hover { background: #1765cc; box-shadow: 0 2px 6px rgba(0,0,0,.22); }
+    /* KB entry list */
+    .kb-list { display: grid; gap: 12px; }
+    .kb-entry {
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.07);
+      overflow: hidden;
+    }
+    .kb-entry-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px 10px;
+      border-bottom: 1px solid #f1f3f4;
+      gap: 12px;
+    }
+    .kb-entry-title {
+      font-family: "Google Sans", "Segoe UI", Arial, sans-serif;
+      font-weight: 600;
+      font-size: .97rem;
+      color: #202124;
+      white-space: pre-wrap;
+      word-break: break-word;
+      flex: 1;
+    }
+    .kb-entry-content {
+      padding: 12px 16px 14px;
+      font-family: "Roboto Mono", "Courier New", monospace;
+      font-size: .88rem;
+      line-height: 1.7;
+      color: #3c4043;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: break-word;
+      tab-size: 4;
+      background: #fafafa;
+    }
+    .kb-delete {
+      flex-shrink: 0;
+      background: none;
+      border: 1px solid #dadce0;
+      color: #d93025;
+      border-radius: 4px;
+      padding: 5px 12px;
+      cursor: pointer;
+      font-family: "Google Sans", "Segoe UI", Arial, sans-serif;
+      font-size: .82rem;
+      font-weight: 600;
+      transition: background .12s, border-color .12s;
+    }
+    .kb-delete:hover { background: #fce8e6; border-color: #d93025; }
+    .kb-empty { color: var(--muted); font-size: .92rem; padding: 8px 0; }
   </style>
 </head>
 <body>
@@ -348,9 +449,19 @@ def demo_page() -> str:
     <section class="card kb-section">
       <h2>Knowledge Base</h2>
       <div class="kb-form">
-        <input id="kb-title" type="text" placeholder="Title (e.g. What is supervised learning?)" />
-        <textarea id="kb-content" placeholder="Content / answer / explanation..."></textarea>
-        <button onclick="addKBEntry()">Add to Knowledge Base</button>
+        <div>
+          <div class="kb-form-label">Title / Question</div>
+          <div id="kb-title" class="doc-field doc-title" contenteditable="true" spellcheck="false"
+               data-placeholder="e.g. What is supervised learning?"></div>
+        </div>
+        <div>
+          <div class="kb-form-label">Content / Answer / Explanation</div>
+          <div id="kb-content" class="doc-field doc-content" contenteditable="true" spellcheck="false"
+               data-placeholder="Paste or type the full content here — equations, steps, paragraphs..."></div>
+        </div>
+        <div>
+          <button class="kb-add-btn" onclick="addKBEntry()">&#43; Add to Knowledge Base</button>
+        </div>
       </div>
       <div class="kb-list" id="kb-list"><p class="kb-empty">No entries yet.</p></div>
     </section>
@@ -470,34 +581,63 @@ def demo_page() -> str:
       }
     });
     // ── Knowledge Base ────────────────────────────────────────────────────
+    // Force plain-text paste on all contenteditable KB fields
+    document.querySelectorAll(".doc-field").forEach(el => {
+      el.addEventListener("paste", e => {
+        e.preventDefault();
+        const text = (e.clipboardData || window.clipboardData).getData("text/plain");
+        document.execCommand("insertText", false, text);
+      });
+    });
+
     async function loadKB() {
       const list = document.getElementById("kb-list");
       const entries = await fetch("/api/v1/kb").then(r => r.json()).catch(() => []);
       if (!entries.length) { list.innerHTML = '<p class="kb-empty">No entries yet.</p>'; return; }
-      list.innerHTML = entries.map(e => `
-        <div class="kb-entry" id="kb-${e.id}">
-          <div class="kb-entry-body">
-            <div class="kb-entry-title">${escHtml(e.title)}</div>
-            <div class="kb-entry-content">${escHtml(e.content)}</div>
-          </div>
-          <button class="kb-delete" onclick="deleteKBEntry('${e.id}')">Delete</button>
-        </div>`).join("");
+      list.innerHTML = "";
+      entries.forEach(e => {
+        const wrap = document.createElement("div");
+        wrap.className = "kb-entry";
+        wrap.id = "kb-" + e.id;
+
+        const header = document.createElement("div");
+        header.className = "kb-entry-header";
+
+        const titleDiv = document.createElement("div");
+        titleDiv.className = "kb-entry-title";
+        titleDiv.textContent = e.title;
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "kb-delete";
+        delBtn.textContent = "Delete";
+        delBtn.onclick = () => deleteKBEntry(e.id);
+
+        header.appendChild(titleDiv);
+        header.appendChild(delBtn);
+
+        const contentDiv = document.createElement("div");
+        contentDiv.className = "kb-entry-content";
+        contentDiv.textContent = e.content;
+
+        wrap.appendChild(header);
+        wrap.appendChild(contentDiv);
+        list.appendChild(wrap);
+      });
     }
     async function addKBEntry() {
-      const title = document.getElementById("kb-title").value.trim();
-      const content = document.getElementById("kb-content").value.trim();
+      const titleEl = document.getElementById("kb-title");
+      const contentEl = document.getElementById("kb-content");
+      const title = titleEl.innerText.trim();
+      const content = contentEl.innerText.trim();
       if (!title || !content) { alert("Both title and content are required."); return; }
       await fetch("/api/v1/kb", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ title, content }) });
-      document.getElementById("kb-title").value = "";
-      document.getElementById("kb-content").value = "";
+      titleEl.innerText = "";
+      contentEl.innerText = "";
       loadKB();
     }
     async function deleteKBEntry(id) {
       await fetch(`/api/v1/kb/${id}`, { method: "DELETE" });
       loadKB();
-    }
-    function escHtml(s) {
-      return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
     }
     loadKB();
   </script>
