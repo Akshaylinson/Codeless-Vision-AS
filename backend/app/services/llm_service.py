@@ -12,13 +12,8 @@ from ..core.config import Settings
 
 logger = logging.getLogger(__name__)
 
-# Google AI Studio endpoint (OpenAI-compatible)
-_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
-_GEMINI_MODEL = "gemini-2.0-flash"
-
 # OpenRouter fallback models, best-first
 _OPENROUTER_FALLBACK_MODELS = [
-    "google/gemini-2.0-flash:free",
     "google/gemma-4-31b-it:free",
     "google/gemma-4-26b-a4b-it:free",
     "nvidia/nemotron-nano-12b-v2-vl:free",
@@ -102,29 +97,35 @@ class VisionLLMProvider:
 
         with httpx.Client(timeout=self.settings.llm_timeout_seconds) as client:
 
-            # --- Primary: Google AI Studio ---
-            gemini_key = self.settings.gemini_api_key
-            if gemini_key and self._is_available("gemini"):
+            # --- Primary: pluggable vision LLM ---
+            primary_key = self.settings.primary_llm_api_key
+            primary_url = self.settings.primary_llm_base_url.rstrip("/") + "/chat/completions" if self.settings.primary_llm_base_url else ""
+            primary_model = self.settings.primary_llm_model
+
+            if primary_key and primary_url and self._is_available("primary"):
                 try:
-                    url = _GEMINI_BASE_URL.rstrip("/") + "/chat/completions"
-                    resp = self._post(client, url, _GEMINI_MODEL, messages, gemini_key)
+                    resp = self._post(client, primary_url, primary_model, messages, primary_key)
                     if resp.status_code == 429:
-                        self._cooldown("gemini", _COOLDOWN_SECONDS)
-                        logger.warning("Google AI Studio rate-limited (429), falling back to OpenRouter.")
+                        self._cooldown("primary", _COOLDOWN_SECONDS)
+                        logger.warning("Primary LLM rate-limited (429), falling back to OpenRouter.")
                     elif resp.status_code in (200, 201):
                         text = self._extract_text(resp)
-                        logger.info("Response from Google AI Studio (gemini-2.0-flash).")
+                        logger.info("Response from primary LLM: %s", primary_model)
                         return text
                     else:
                         resp.raise_for_status()
                 except (KeyError, IndexError) as exc:
                     last_error = exc
-                    logger.warning("Unexpected response from Google AI Studio: %s", exc)
+                    logger.warning("Unexpected response from primary LLM: %s", exc)
                 except httpx.HTTPStatusError as exc:
                     last_error = exc
-                    logger.warning("HTTP error from Google AI Studio: %s", exc)
-            elif not gemini_key:
-                logger.info("GEMINI_API_KEY not set, skipping Google AI Studio.")
+                    logger.warning("HTTP error from primary LLM (%s): %s", primary_url, exc)
+                except httpx.TimeoutException as exc:
+                    last_error = exc
+                    self._cooldown("primary", _COOLDOWN_SECONDS)
+                    logger.warning("Primary LLM timed out, falling back to OpenRouter.")
+            elif not primary_key:
+                logger.info("PRIMARY_LLM_API_KEY not set, skipping primary LLM.")
 
             # --- Fallback: OpenRouter model rotation ---
             openrouter_key = self.settings.llm_api_key

@@ -60,7 +60,11 @@ class Settings:
     llm_model: str = os.getenv("LLM_MODEL", "gpt-4o-mini")
     llm_temperature: float = _env_float("LLM_TEMPERATURE", 0.2)
     llm_timeout_seconds: int = _env_int("LLM_TIMEOUT_SECONDS", 30)
-    gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
+
+    # Primary vision LLM (Google AI Studio or any OpenAI-compatible vision endpoint)
+    primary_llm_base_url: str = os.getenv("PRIMARY_LLM_BASE_URL", "")
+    primary_llm_api_key: str = os.getenv("PRIMARY_LLM_API_KEY", "")
+    primary_llm_model: str = os.getenv("PRIMARY_LLM_MODEL", "gemini-2.0-flash")
 
     tts_provider: str = os.getenv("TTS_PROVIDER", "pocket_tts")
     tts_fallback_provider: str = os.getenv("TTS_FALLBACK_PROVIDER", "espeak")
