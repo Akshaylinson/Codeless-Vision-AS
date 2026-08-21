@@ -28,6 +28,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 RUN mkdir -p /opt/huggingface /opt/cache \
     && python -c "from pocket_tts import TTSModel; model = TTSModel.load_model(language='english'); model.get_state_for_audio_prompt('alba')" \
+    && python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')" \
     && rm -rf /opt/cache/*
 
 COPY backend /app/backend
