@@ -56,10 +56,11 @@ class VisionLLMProvider:
     def _cooldown(self, key: str, seconds: float) -> None:
         self._cooldowns[key] = time.monotonic() + seconds
 
-    def _build_messages(self, image_bytes: bytes, mime_type: str, user_prompt: str) -> list[dict]:
+    def _build_messages(self, image_bytes: bytes, mime_type: str, user_prompt: str, kb_context: str = "") -> list[dict]:
         b64 = base64.b64encode(image_bytes).decode()
+        system = SYSTEM_PROMPT + (f"\n\n{kb_context}" if kb_context else "")
         return [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": system},
             {"role": "user", "content": [
                 {"type": "image_url", "image_url": {"url": f"data:{mime_type};base64,{b64}"}},
                 {"type": "text", "text": user_prompt or "Please read and respond to the content in this image."},
@@ -88,7 +89,8 @@ class VisionLLMProvider:
         if not image_bytes:
             raise RuntimeError("No image bytes provided.")
 
-        messages = self._build_messages(image_bytes, mime_type, user_prompt)
+        kb_context: str = payload.get("kb_context") or ""
+        messages = self._build_messages(image_bytes, mime_type, user_prompt, kb_context)
         last_error: Exception | None = None
 
         with httpx.Client(timeout=self.settings.llm_timeout_seconds) as client:

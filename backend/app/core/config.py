@@ -81,9 +81,12 @@ class Settings:
         "on",
     }
 
+    kb_file_path: Path = Path(os.getenv("KB_FILE_PATH", "/app/kb/knowledge_base.json"))
+
     def ensure_directories(self) -> None:
         self.audio_output_dir.mkdir(parents=True, exist_ok=True)
         self.logs_dir.mkdir(parents=True, exist_ok=True)
+        self.kb_file_path.parent.mkdir(parents=True, exist_ok=True)
 
 
 @lru_cache(maxsize=1)

@@ -7,6 +7,7 @@ from fastapi.responses import Response
 
 from .api.capture import router as capture_router
 from .api.health import router as health_router
+from .api.kb import router as kb_router
 from .core.config import get_settings
 from .core.logging_config import configure_logging
 
@@ -25,6 +26,7 @@ app.add_middleware(
 
 app.include_router(health_router)
 app.include_router(capture_router)
+app.include_router(kb_router)
 
 
 @app.get("/favicon.ico", include_in_schema=False)
@@ -256,6 +258,21 @@ def demo_page() -> str:
       h1 { max-width: 100%; }
       .meta { grid-template-columns: 1fr; }
     }
+    /* KB section */
+    .kb-section { margin-top: 32px; }
+    .kb-section h2 { font-size: 1.1rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); margin: 0 0 14px; }
+    .kb-form { display: grid; gap: 10px; margin-bottom: 18px; }
+    .kb-form input, .kb-form textarea { width: 100%; border-radius: 14px; border: 1px solid var(--border); padding: 12px 14px; font: inherit; background: rgba(255,255,255,.8); color: var(--ink); }
+    .kb-form textarea { min-height: 80px; resize: vertical; }
+    .kb-form button { width: auto; padding: 12px 24px; border-radius: 14px; background: linear-gradient(135deg, var(--accent), #115e59); color: white; font-weight: 700; cursor: pointer; border: none; font: inherit; }
+    .kb-list { display: grid; gap: 10px; }
+    .kb-entry { border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; background: rgba(255,255,255,.72); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .kb-entry-body { flex: 1; min-width: 0; }
+    .kb-entry-title { font-weight: 700; font-size: .95rem; margin-bottom: 4px; word-break: break-word; }
+    .kb-entry-content { font-size: .88rem; color: var(--muted); white-space: pre-wrap; word-break: break-word; }
+    .kb-delete { background: none; border: 1px solid rgba(194,65,12,.4); color: var(--accent-2); border-radius: 10px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: .82rem; font-weight: 700; white-space: nowrap; }
+    .kb-delete:hover { background: rgba(194,65,12,.08); }
+    .kb-empty { color: var(--muted); font-size: .92rem; }
   </style>
 </head>
 <body>
@@ -327,6 +344,15 @@ def demo_page() -> str:
           </div>
         </div>
       </div>
+    </section>
+    <section class="card kb-section">
+      <h2>Knowledge Base</h2>
+      <div class="kb-form">
+        <input id="kb-title" type="text" placeholder="Title (e.g. What is supervised learning?)" />
+        <textarea id="kb-content" placeholder="Content / answer / explanation..."></textarea>
+        <button onclick="addKBEntry()">Add to Knowledge Base</button>
+      </div>
+      <div class="kb-list" id="kb-list"><p class="kb-empty">No entries yet.</p></div>
     </section>
   </main>
   <script>
@@ -443,6 +469,37 @@ def demo_page() -> str:
         submitButton.textContent = "Analyze image";
       }
     });
+    // ── Knowledge Base ────────────────────────────────────────────────────
+    async function loadKB() {
+      const list = document.getElementById("kb-list");
+      const entries = await fetch("/api/v1/kb").then(r => r.json()).catch(() => []);
+      if (!entries.length) { list.innerHTML = '<p class="kb-empty">No entries yet.</p>'; return; }
+      list.innerHTML = entries.map(e => `
+        <div class="kb-entry" id="kb-${e.id}">
+          <div class="kb-entry-body">
+            <div class="kb-entry-title">${escHtml(e.title)}</div>
+            <div class="kb-entry-content">${escHtml(e.content)}</div>
+          </div>
+          <button class="kb-delete" onclick="deleteKBEntry('${e.id}')">Delete</button>
+        </div>`).join("");
+    }
+    async function addKBEntry() {
+      const title = document.getElementById("kb-title").value.trim();
+      const content = document.getElementById("kb-content").value.trim();
+      if (!title || !content) { alert("Both title and content are required."); return; }
+      await fetch("/api/v1/kb", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ title, content }) });
+      document.getElementById("kb-title").value = "";
+      document.getElementById("kb-content").value = "";
+      loadKB();
+    }
+    async function deleteKBEntry(id) {
+      await fetch(`/api/v1/kb/${id}`, { method: "DELETE" });
+      loadKB();
+    }
+    function escHtml(s) {
+      return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    }
+    loadKB();
   </script>
 </body>
 </html>

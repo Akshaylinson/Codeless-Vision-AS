@@ -20,6 +20,7 @@ from ..models.requests import (
 from ..services.audio_service import AudioService
 from ..services.image_processor import ImageProcessingError, ImageProcessor
 from ..services.intent_service import IntentService
+from ..services.kb_service import KBService
 from ..services.llm_service import LLMService
 from ..services.speech_service import TextNormalizer
 from ..services.tts_service import TTSService
@@ -68,6 +69,7 @@ async def capture(
     )
     intent_service = IntentService()
     llm_service = _get_llm_service()
+    kb_service = KBService(settings.kb_file_path)
     normalizer = TextNormalizer()
     tts_service = TTSService(settings)
     audio_service = AudioService(settings.audio_output_dir)
@@ -114,6 +116,7 @@ async def capture(
         if use_vision_llm:
             llm_input["image_bytes"] = image_bytes
             llm_input["mime_type"] = processed.mime_type
+            kb_query = (prompt or "").strip()
         else:
             llm_input.update({
                 "content_type": vision_content_type,
@@ -122,6 +125,12 @@ async def capture(
                 "intent": intent_type,
                 "confidence": vision_confidence,
             })
+            kb_query = vision_text
+
+        kb_context = kb_service.build_context(kb_query)
+        if kb_context:
+            llm_input["kb_context"] = kb_context
+            logger.info("KB context injected (%d chars)", len(kb_context))
         llm_result = llm_service.generate(llm_input)
         timings["llm_ms"] = _elapsed_ms(llm_started)
 
