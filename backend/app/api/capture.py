@@ -27,6 +27,16 @@ from ..services.vision_service import VisionService
 
 router = APIRouter(prefix="/api/v1", tags=["capture"])
 
+# Module-level singletons so cooldown state persists across requests
+_llm_service: LLMService | None = None
+
+
+def _get_llm_service() -> LLMService:
+    global _llm_service
+    if _llm_service is None:
+        _llm_service = LLMService(get_settings())
+    return _llm_service
+
 
 @router.post(
     "/capture",
@@ -57,7 +67,7 @@ async def capture(
         detect_orientation=settings.doctr_detect_orientation,
     )
     intent_service = IntentService()
-    llm_service = LLMService(settings)
+    llm_service = _get_llm_service()
     speech_cleaner = SpeechCleaner()
     tts_service = TTSService(settings)
     audio_service = AudioService(settings.audio_output_dir)
